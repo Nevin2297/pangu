@@ -1,0 +1,85 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Test the backend
+        working-directory: backend
+        run: |
+          pip install -r requirements-dev.txt
+          pytest -v
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  images:
+    name: Create and push Docker images
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Log in to GitHub Container Registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push both images
+        run: |
+          # Image names must be lowercase.
+          export IMAGE_OWNER="${GITHUB_REPOSITORY_OWNER,,}" IMAGE_TAG="$GITHUB_SHA"
+          docker compose build
+          docker compose push
+
+  deploy:
+    name: Deploy to AWS EC2
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HOST: ${{ secrets.EC2_HOST }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up the SSH key
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ec2
+          chmod 600 ~/.ssh/id_ec2
+          printf 'Host ec2\n  HostName %s\n  User ubuntu\n  IdentityFile ~/.ssh/id_ec2\n  StrictHostKeyChecking accept-new\n' "$HOST" > ~/.ssh/config
+      - name: Start the new version
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          printf 'IMAGE_OWNER=%s\nIMAGE_TAG=%s\n' "${GITHUB_REPOSITORY_OWNER,,}" "$GITHUB_SHA" > .env
+          ssh ec2 mkdir -p pangu
+          scp docker-compose.yml .env ec2:pangu/
+          echo "$TOKEN" | ssh ec2 docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ssh ec2 'cd pangu && docker compose pull && docker compose up -d --no-build --wait && docker logout ghcr.io && docker image prune -af'
+      - name: Check that the live site answers
+        run: curl --fail --retry 5 --retry-all-errors --retry-delay 3 "http://$HOST/api/health"
