@@ -1,0 +1,23 @@
+services:
+  frontend:
+    image: ghcr.io/${IMAGE_OWNER:-local}/pangu-frontend:${IMAGE_TAG:-dev}
+    build: ./frontend
+    container_name: pangu-frontend
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/${IMAGE_OWNER:-local}/pangu-backend:${IMAGE_TAG:-dev}
+    build: ./backend
+    container_name: pangu-backend
+    volumes:
+      - pangu-data:/data
+    restart: unless-stopped
+
+# Groups and expenses live here, so they survive every new deployment.
+volumes:
+  pangu-data:
