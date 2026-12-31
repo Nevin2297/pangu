@@ -60,6 +60,10 @@ export default function Group({ id }) {
         </div>
         <div className="actions">
           <button className="second" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
+          <a className="button" target="_blank" rel="noreferrer"
+            href={`https://wa.me/?text=${encodeURIComponent(`Add your expenses for ${group.name}: ${window.location.href}`)}`}>
+            Share on WhatsApp
+          </a>
         </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
