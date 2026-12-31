@@ -23,9 +23,6 @@ export default function App() {
         {groupId && <a href="#/">New group</a>}
       </header>
       <main>{groupId ? <Group key={groupId} id={groupId} /> : <Home />}</main>
-      <footer>
-        Built by Nevin Shynu. Anyone with a group's link can see and edit that group.
-      </footer>
     </>
   );
 }

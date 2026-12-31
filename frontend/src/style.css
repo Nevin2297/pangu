@@ -11,10 +11,9 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-header, main, footer { max-width: 66rem; margin: auto; padding: 0 1.25rem; }
+header, main { max-width: 66rem; margin: auto; padding: 0 1.25rem; }
 header { display: flex; justify-content: space-between; align-items: center; padding-block: 1.1rem; }
 main { padding-block: 1.5rem 3rem; }
-footer { padding-block: 1.25rem 2rem; color: var(--soft); font-size: 0.9rem; }
 a { color: inherit; text-underline-offset: 0.2em; }
 .logo { font-size: 1.5rem; font-weight: 800; color: var(--red); text-decoration: none; }
 h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); line-height: 1.05; margin: 0 0 0.75rem; text-wrap: balance; overflow-wrap: anywhere; }
